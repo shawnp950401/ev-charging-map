@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>EV Charging Map - Project Prototype</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        body { margin: 0; padding: 0; }
+        #map { height: 100vh; width: 100%; }
+    </style>
+</head>
+<body>
+
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // 1. Initialize map (Zoomed out to level 13 to see Taoyuan area)
+        const map = L.map('map').setView([24.9852, 121.3417], 13);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        // 2. Data: Your 3 original stations + 3 Taoyuan city stations
+        const chargingStations = [
+            { name: "Main Gate Station", lat: 24.9852, lng: 121.3417, status: "Available", price: 6 },
+            { name: "Flagpole Station", lat: 24.9875, lng: 121.3495, status: "In Use", price: 5 },
+            { name: "Gymnasium Station", lat: 24.9830, lng: 121.3400, status: "Available", price: 7 },
+            { name: "Taoyuan Train Station", lat: 24.9892, lng: 121.3135, status: "Available", price: 8 },
+            { name: "Arts Center Station", lat: 25.0125, lng: 121.2985, status: "Available", price: 6 },
+            { name: "Qingpu HSR Station", lat: 25.0130, lng: 121.2150, status: "In Use", price: 7 }
+        ];
+
+        // 3. Render markers
+        chargingStations.forEach(station => {
+            const statusColor = station.status === "Available" ? "green" : "red";
+            const marker = L.marker([station.lat, station.lng]).addTo(map);
+
+            // Marker Details Popup
+            marker.bindPopup(`
+                <b>${station.name}</b><br>
+                Status: <span style="color: ${statusColor}">${station.status}</span><br>
+                Rate: $${station.price} / kWh
+            `);
+
+            // Permanent Labels (Visible by default)
+            marker.bindTooltip(station.name, {
+                permanent: true, 
+                direction: 'top',
+                offset: [0, -10]
+            }).openTooltip();
+        });
+
+        // 4. Click Event: Recommendation Popup (Matches your screenshot)
+        map.on('click', function(e) {
+            let nearestStation = null;
+            let minDistance = Infinity;
+
+            chargingStations.forEach(station => {
+                const distance = e.latlng.distanceTo([station.lat, station.lng]); 
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    nearestStation = station;
+                }
+            });
+
+            // This matches the format in your uploaded screenshot
+            L.popup()
+                .setLatLng(e.latlng)
+                .setContent(`
+                    <b>Clicked Coordinates:</b> ${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}<br>
+                    <b>Recommended Station:</b> ${nearestStation.name}<br>
+                    <b>Distance:</b> Approx. ${minDistance.toFixed(0)} meters
+                `)
+                .openOn(map);
+        });
+    </script>
+
+</body>
+</html>
